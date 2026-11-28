@@ -95,11 +95,22 @@ class Spyc {
    */
   public $setting_empty_hash_as_object = false;
 
+  /**
+   * Maximum nesting depth allowed while parsing inline collections and
+   * sequences. Parsing is recursive, so deeply nested input (e.g. many
+   * nested "[" or "- ") would otherwise take time quadratic in the nesting
+   * depth. Exceeding this limit throws a RuntimeException. Raise it if you
+   * legitimately need to parse very deeply nested documents.
+   * @var int
+   */
+  public $setting_max_nesting_depth = 500;
+
 
   /**#@+
   * @access private
   * @var mixed
   */
+  private $_nesting_depth = 0;
   private $_dumpIndent;
   private $_dumpWordWrap;
   private $_containsGroupAnchor = false;
@@ -611,6 +622,20 @@ class Spyc {
   }
 
   /**
+   * Guard against excessively deep nesting while parsing inline collections.
+   * Parsing descends recursively, re-scanning the remaining input at each
+   * level, so unbounded depth is quadratic in the nesting depth and lets a
+   * tiny document consume a lot of CPU. Call this before each recursive
+   * descent and decrement $_nesting_depth after it returns.
+   * @access private
+   */
+  private function _enterNesting() {
+    if (++$this->_nesting_depth > $this->setting_max_nesting_depth) {
+      throw new RuntimeException('Spyc: maximum nesting depth (' . $this->setting_max_nesting_depth . ') exceeded while parsing.');
+    }
+  }
+
+  /**
      * Finds the type of the passed value, returns the value as the new type.
      * @access private
      * @param string $value
@@ -651,9 +676,11 @@ class Spyc {
       $explode = $this->_inlineEscape($innerValue);
       // Propagate value array
       $value  = array();
+      $this->_enterNesting();
       foreach ($explode as $v) {
         $value[] = $this->_toType($v);
       }
+      $this->_nesting_depth--;
       return $value;
     }
 
@@ -674,6 +701,7 @@ class Spyc {
       $explode = $this->_inlineEscape($innerValue);
       // Propagate value array
       $array = array();
+      $this->_enterNesting();
       foreach ($explode as $v) {
         $SubArr = $this->_toType($v);
         if (empty($SubArr)) continue;
@@ -682,6 +710,7 @@ class Spyc {
         }
         $array[] = $SubArr;
       }
+      $this->_nesting_depth--;
       return $array;
     }
 
@@ -1142,7 +1171,9 @@ class Spyc {
      $value   = trim(substr($line,1));
      $value   = $this->_toType($value);
      if ($this->isArrayElement($value)) {
+       $this->_enterNesting();
        $value = $this->returnArrayElement($value);
+       $this->_nesting_depth--;
      }
      $array[] = $value;
      return $array;
