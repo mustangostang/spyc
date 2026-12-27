@@ -140,6 +140,15 @@ class ParseTest extends PHPUnit_Framework_TestCase {
       $this->assertEquals (array("One", "Two", "Three", "Four"), $this->yaml[6]);
     }
 
+    public function testInlineStringsKeepLiteralBackreferences() {
+      $yaml = 'items: ["cost $10", "$1", {price: "$25"}]';
+      $parsed = Spyc::YAMLLoadString($yaml);
+      $this->assertSame(
+        array('cost $10', '$1', array('price' => '$25')),
+        $parsed['items']
+      );
+    }
+
     public function testNestedInline() {
       $this->assertEquals (array("One", array("Two", "And", "Three"), "Four", "Five"), $this->yaml[7]);
     }

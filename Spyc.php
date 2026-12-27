@@ -800,8 +800,8 @@ class Spyc {
     // Re-add the strings
     if (!empty($saved_strings)) {
       foreach ($explode as $key => $value) {
-        while (strpos($value,'YAMLString') !== false) {
-          $explode[$key] = preg_replace('/YAMLString/',$saved_strings[$stringi],$value, 1);
+        while (($position = strpos($value,'YAMLString')) !== false) {
+          $explode[$key] = substr_replace($value, $saved_strings[$stringi], $position, strlen('YAMLString'));
           unset($saved_strings[$stringi]);
           ++$stringi;
           $value = $explode[$key];
