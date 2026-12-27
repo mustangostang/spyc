@@ -1113,7 +1113,8 @@ class Spyc {
     if (strpos ($line, ': ')) {
       // It's a key/value pair most likely
       // If the key is in double quotes pull it out
-      if (($line[0] == '"' || $line[0] == "'") && preg_match('/^(["\'](.*)["\'](\s)*:)/',$line,$matches)) {
+      $quotedKey = ($line[0] == '"' || $line[0] == "'") && preg_match('/^(["\'](.*)["\'](\s)*:)/',$line,$matches);
+      if ($quotedKey) {
         $value = trim(str_replace($matches[1],'',$line));
         $key   = $matches[2];
       } else {
@@ -1121,8 +1122,13 @@ class Spyc {
         $explode = explode(': ', $line);
         $key     = trim(array_shift($explode));
         $value   = trim(implode(': ', $explode));
-        $this->checkKeysInValue($value);
       }
+      // Strip only the anchor prefix, leaving any matching text in the scalar.
+      if (preg_match('/^(&[a-zA-Z0-9_\-]+)\s+([^\s\[{].*)$/', $value, $matches)) {
+        $this->addGroup($line, $matches[1]);
+        $value = $matches[2];
+      }
+      if (!$quotedKey) $this->checkKeysInValue($value);
       // Set the type of the value.  Int, string, etc
       $value = $this->_toType($value);
 

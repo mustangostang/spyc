@@ -60,6 +60,25 @@ class IndentTest extends PHPUnit_Framework_TestCase {
         $this->assertEquals (array ('one', 'two', 'three'), $this->Y['list_and_comment']);
     }
 
+    public function testInlineScalarAnchor() {
+        $yaml = "key1: &alias text value\nkey2: *alias";
+        $this->assertSame(array('key1' => 'text value', 'key2' => 'text value'), Spyc::YAMLLoadString($yaml));
+    }
+
+    public function testNestedScalarAnchors() {
+        $yaml = "root:\n  name: &label \"a: &label text\"\n  'count': &num 42\ncopy: *label\ntotal: *num";
+        $this->assertSame(array(
+            'root' => array('name' => 'a: &label text', 'count' => 42),
+            'copy' => 'a: &label text',
+            'total' => 42
+        ), Spyc::YAMLLoadString($yaml));
+    }
+
+    public function testLiteralAnchorText() {
+        $yaml = "plain: before &label text\nquoted: '&label text'";
+        $this->assertSame(array('plain' => 'before &label text', 'quoted' => '&label text'), Spyc::YAMLLoadString($yaml));
+    }
+
     public function testAnchorAndAlias() {
         $this->assertEquals (array ('database' => 'rails_dev', 'adapter' => 'mysql', 'host' => 'localhost'), $this->Y['development']);
         $this->assertEquals (array (1 => 'abc'), $this->Y['zzz']);
